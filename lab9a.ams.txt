@@ -1,0 +1,86 @@
+;---------------------------------------------------
+; Take input from user, use XLAT, shift letters by 3
+; No LEA used anywhere
+;---------------------------------------------------
+.model small
+.stack 100h
+
+.data
+msgInput  db "Enter a string: $"
+msgOutput db 0Dh,0Ah,"Shifted string: $"
+
+inputBuf  db 50 dup (?)     ; user input buffer
+outputBuf db 50 dup (?)     ; output buffer
+
+
+
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov es, ax
+
+   
+    mov dx, offset msgInput
+    mov ah, 09h
+    int 21h
+
+   
+    mov byte ptr inputBuf, 49     
+    mov dx, offset inputBuf
+    mov ah, 0Ah
+    int 21h
+
+    ; SI → input data start
+    mov si, offset inputBuf + 2
+
+    ; DI → output buffer
+    mov di, offset outputBuf
+
+    ; BX → translation table
+    mov bx, offset translateTable
+
+process:
+    mov al, [si]                 
+
+  
+    cmp al, 0Dh
+    je finished
+
+   
+    cmp al, 'A'
+    jb copyChar
+    cmp al, 'Z'
+    ja copyChar
+
+    sub al, 'A'                   
+    xlat                           
+    jmp store
+
+copyChar:
+    mov al, [si]
+
+store:
+    mov [di], al
+    inc si
+    inc di
+    jmp process
+
+finished:
+    mov byte ptr [di], '$'        
+    
+    mov dx, offset msgOutput
+    mov ah, 09h
+    int 21h
+
+    
+    mov dx, offset outputBuf
+    mov ah, 09h
+    int 21h
+
+    ; EXIT
+    mov ah, 4Ch
+    int 21h
+
+main endp
+end main
